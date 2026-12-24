@@ -1,0 +1,170 @@
+openapi: 3.0.3
+info:
+  title: Webhooks API
+  description: Accepts payment provider webhooks and shows the resulting orders
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:2024
+    description: Development server
+
+paths:
+  /v1/payments/webhooks:
+    post:
+      summary: Accept a payment provider webhook
+      description: >
+        Verifies the signature, stores the event and returns. The event is processed later by the worker pool.
+        A duplicate of a known event is also answered with 200.
+      operationId: acceptPaymentWebhook
+      tags:
+        - Webhooks
+      parameters:
+        - name: X-Webhook-Timestamp
+          in: header
+          required: true
+          description: Unix time in seconds at which the request was signed
+          schema:
+            type: string
+        - name: X-Webhook-Signature
+          in: header
+          required: true
+          description: Hex-encoded HMAC-SHA256 of "<timestamp>.<raw body>"
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentWebhookRequest"
+      responses:
+        "200":
+          description: The event is stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentWebhookResponse"
+        "400":
+          description: Malformed webhook
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Invalid or expired signature
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: The event could not be stored, send it again
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /v1/orders/{order_id}:
+    get:
+      summary: Get an order
+      operationId: getOrder
+      tags:
+        - Orders
+      parameters:
+        - name: order_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "404":
+          description: Order not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+components:
+  schemas:
+    PaymentWebhookRequest:
+      type: object
+      required:
+        - event_id
+        - entity_id
+        - event_timestamp
+        - event_type
+        - payload
+      properties:
+        event_id:
+          type: string
+          description: Unique identifier of the event, the deduplication key
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        entity_id:
+          type: string
+          description: Order the event belongs to. Events of one order are processed one at a time
+          example: "ORD-12345"
+        event_timestamp:
+          type: string
+          format: date-time
+          description: When the event occurred, defines the processing order
+          example: "2026-12-24T14:30:00Z"
+        event_type:
+          type: string
+          enum:
+            - order.created
+            - payment.captured
+            - payment.refunded
+            - order.shipped
+            - order.cancelled
+        payload:
+          type: object
+          description: order.created, payment.captured and payment.refunded carry amount_cents, the rest is empty
+          additionalProperties: true
+          example:
+            amount_cents: 10000
+
+    PaymentWebhookResponse:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: "Webhook accepted"
+
+    Order:
+      type: object
+      required:
+        - id
+        - status
+        - total_cents
+        - paid_cents
+        - refunded_cents
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [pending, paid, shipped, cancelled]
+        total_cents:
+          type: integer
+          format: int64
+        paid_cents:
+          type: integer
+          format: int64
+        refunded_cents:
+          type: integer
+          format: int64
+
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string

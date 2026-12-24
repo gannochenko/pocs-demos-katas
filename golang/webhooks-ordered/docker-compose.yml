@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: webhooks_ordered_postgres
+    environment:
+      POSTGRES_DB: webhooks
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - ./.db:/var/lib/postgresql/data
+      # the tests truncate their tables, so they get a database of their own
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d webhooks"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
