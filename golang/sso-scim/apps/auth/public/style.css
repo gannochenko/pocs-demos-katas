@@ -1,0 +1,42 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#eeeeee, #0b111c);
+  --panel: light-dark(#ffffff, #141c2b);
+  --ink: light-dark(#111827, #e8eaee);
+  --muted: light-dark(#555b66, #a9adb5);
+  --line: light-dark(#cfcfcf, #2b3446);
+  --accent: light-dark(#b84300, #ff8a4c);
+  --on-accent: light-dark(#ffffff, #111827);
+  --danger: light-dark(#b3141d, #ff8b8b);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Roboto, system-ui, sans-serif; }
+
+header { background: #111827; color: #fff; padding: 24px max(16px, calc((100% - 760px) / 2)); }
+h1 { margin: 0; font-size: 28px; line-height: 1.2; }
+h2 { margin: 0 0 8px; font-size: 20px; line-height: 1.2; }
+p { margin: 0 0 12px; }
+header p { margin: 4px 0 0; overflow-wrap: anywhere; }
+
+main { max-width: 792px; margin: 0 auto; padding: 24px 16px 48px; }
+#signed-in { display: grid; gap: 16px; }
+section { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 20px; }
+section > p { color: var(--muted); }
+
+form { display: grid; gap: 16px; max-width: 420px; }
+label { display: grid; gap: 4px; }
+input { font: inherit; color: inherit; min-height: 44px; padding: 0 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+button { font: inherit; font-weight: 500; min-height: 44px; padding: 0 16px; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+button.secondary { background: none; color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid #e8590c; outline-offset: 2px; }
+
+pre { margin: 0 0 16px; padding: 12px; background: var(--bg); border-radius: 4px; font: 14px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#error, #notice { padding: 12px 16px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
+#error { border-color: var(--danger); color: var(--danger); }

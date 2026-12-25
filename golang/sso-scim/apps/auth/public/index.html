@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSO + SCIM</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>SSO + SCIM</h1>
+    <p id="status">Загрузка…</p>
+  </header>
+
+  <main>
+    <p id="error" role="alert" hidden></p>
+    <p id="notice" role="status" hidden></p>
+
+    <section id="signed-out" hidden>
+      <h2>Вход</h2>
+      <form id="form">
+        <label>Email <input name="email" type="email" autocomplete="username" required></label>
+        <label>Пароль <input name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+        <div class="buttons">
+          <button name="action" value="sign-in">Войти</button>
+          <button name="action" value="sign-up" class="secondary">Зарегистрироваться</button>
+        </div>
+      </form>
+    </section>
+
+    <div id="signed-in" hidden>
+      <section>
+        <h2>Сессия</h2>
+        <p>Хранится в базе auth. Браузер держит только cookie, страница её не видит.</p>
+        <pre id="session"></pre>
+        <div class="buttons"><button id="sign-out" class="secondary">Выйти</button></div>
+      </section>
+
+      <section>
+        <h2>JWT</h2>
+        <p>Выдан по сессии, нужен для api. <span id="expiry"></span></p>
+        <pre id="token">Токена пока нет</pre>
+        <div class="buttons"><button id="get-token">Получить новый токен</button></div>
+      </section>
+
+      <section>
+        <h2>Вызов /v1/me</h2>
+        <p>api проверяет токен сам, без запроса к auth.</p>
+        <pre id="response">Запроса ещё не было</pre>
+        <div class="buttons">
+          <button id="call">Вызвать с токеном</button>
+          <button id="call-anonymous" class="secondary">Вызвать без токена</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

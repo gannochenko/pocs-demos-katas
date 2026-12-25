@@ -1,0 +1,70 @@
+name: sso-scim
+
+x-authentik: &authentik
+  image: ghcr.io/goauthentik/server:2026.11.1
+  restart: unless-stopped
+  shm_size: 512mb
+  environment:
+    AUTHENTIK_POSTGRESQL__HOST: postgres
+    AUTHENTIK_POSTGRESQL__NAME: authentik
+    AUTHENTIK_POSTGRESQL__USER: admin
+    AUTHENTIK_POSTGRESQL__PASSWORD: admin
+    AUTHENTIK_SECRET_KEY: ${AUTHENTIK_SECRET_KEY:?run "make env" first}
+    # the first start creates the "akadmin" user with this password
+    AUTHENTIK_BOOTSTRAP_EMAIL: ${AUTHENTIK_BOOTSTRAP_EMAIL:?run "make env" first}
+    AUTHENTIK_BOOTSTRAP_PASSWORD: ${AUTHENTIK_BOOTSTRAP_PASSWORD:?run "make env" first}
+    AUTHENTIK_WEB__BASE_URL: http://localhost:9000
+    AUTHENTIK_EMAIL__HOST: mailpit
+    AUTHENTIK_EMAIL__PORT: "1025"
+    AUTHENTIK_EMAIL__FROM: authentik@example.com
+    AUTHENTIK_DISABLE_UPDATE_CHECK: "true"
+    AUTHENTIK_ERROR_REPORTING__ENABLED: "false"
+  volumes:
+    - authentik_data:/data
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+services:
+  # one server, two databases: "auth" for our service, "authentik" for the IdP
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: auth
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d auth"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  # catches every letter instead of delivering it
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    restart: unless-stopped
+
+  authentik-server:
+    <<: *authentik
+    command: server
+    ports:
+      - "127.0.0.1:9000:9000"
+
+  # background jobs; later it is the one that will send SCIM requests to us
+  authentik-worker:
+    <<: *authentik
+    command: worker
+    user: root
+
+volumes:
+  postgres_data:
+  authentik_data:
